@@ -1,0 +1,36 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+.venv/
+venv/
+env/
+
+# Ambiente / segredos
+.env
+.env.*
+!.env.example
+
+# Banco / dados locais
+*.db
+*.sqlite3
+
+# Testes / cobertura
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Ruff / build
+.ruff_cache/
+dist/
+build/
+
+# Alembic
+migrations/__pycache__/
+
+# IDE / SO
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,50 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ribeira
+      POSTGRES_PASSWORD: ribeira
+      POSTGRES_DB: ribeira_intelligence
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ribeira -d ribeira_intelligence"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  migrate:
+    build: .
+    environment:
+      DATABASE_URL: postgresql+psycopg://ribeira:ribeira@db:5432/ribeira_intelligence
+    command: ["alembic", "upgrade", "head"]
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    build: .
+    environment:
+      DATABASE_URL: postgresql+psycopg://ribeira:ribeira@db:5432/ribeira_intelligence
+      DATA_HUB_BASE_URL: ${DATA_HUB_BASE_URL:-http://localhost:8000}
+      DATA_HUB_API_KEY: ${DATA_HUB_API_KEY:-}
+      DATA_HUB_TIMEOUT: ${DATA_HUB_TIMEOUT:-30}
+      DATA_HUB_MAX_RETRIES: ${DATA_HUB_MAX_RETRIES:-3}
+      DATA_HUB_CACHE_TTL_SECONDS: ${DATA_HUB_CACHE_TTL_SECONDS:-300}
+      API_KEY: ${API_KEY:-}
+    ports:
+      - "8001:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=5)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+volumes:
+  pgdata:
